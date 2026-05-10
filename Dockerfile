@@ -1,35 +1,35 @@
-# Use a slim, production-ready Node.js image
+# Use a slim, production-ready Node.js image 
 FROM node:20-slim
 
-# Set environment to production
+# Set environment to production 
 ENV NODE_ENV=production
 
-# Install curl for the Coolify health check
+# Install curl for the Coolify health check 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Create app directory
+# Create app directory 
 WORKDIR /app
 
-# Copy package files first to leverage Docker layer caching
-# This ensures 'npm install' only runs when dependencies change
+# Copy package files first to leverage Docker layer caching 
 COPY package*.json ./
 
-# Install only production dependencies
+# Install only production dependencies 
 RUN npm ci --only=production
 
-# Copy the rest of your application code
-# Structure: /public (html/js), server.js, admin.html
+# Copy the rest of your application code 
 COPY . .
 
-# Expose the application port
+# Ensure the log backup file is treated as a persistent volume 
+VOLUME ["/app/config.json"]
+
+# Expose the application port 
 EXPOSE 3000
 
-# Coolify-specific Health Check
-# Checks if the /health endpoint returns a 200 OK every 30 seconds
+# Coolify-specific Health Check [cite: 5]
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
   CMD curl -f http://localhost:3000/health || exit 1
 
-# Start the server
+# Start the server [cite: 5]
 CMD ["node", "server.js"]
